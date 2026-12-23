@@ -431,9 +431,27 @@
       kpi('Policies', t.pol.toLocaleString('en-GB'), '', w ? moved(t.pol, w.pol) : none) + '</div>';
   }
 
+  /* A representation of an agent working through the gap: class first, then what sits under the worst one */
+  function analysis(B) {
+    if (B.kind !== 'plan') return headline(B);
+    var worst = function (list) { return list.slice().sort(function (a, b) { return a.gap - b.gap; })[0]; };
+    var down = worst(items('cls', B).list);
+    if (!down || down.gap >= 0 || !+mil(down.gap)) return headline(B);
+    var keep = state.sel.cls; state.sel.cls = [down.v];
+    var mine = items('region', B), region = worst(mine.list), broker = worst(items('broker', B).list);
+    state.sel.cls = keep;
+    var behind = mine.m.filter(function (o) { return o.prem < o.plan; }).length;
+    function step(name, text) { return '<li><span>' + name + '</span><p>' + text + '</p></li>'; }
+    function under(i) { return i && i.gap < 0 ? '<b>' + i.v + '</b> is furthest behind, −' + usd(i.gap) : 'Nothing is behind plan'; }
+    return '<section class="kd-ai" aria-label="AI analysis of the gap to plan"><p class="kd-ai-tag">AI analysis</p><h3>What’s driving the gap between plan and actual?</h3><p class="kd-ai-checked">DataAgent checked 45 segmentation combinations to identify the biggest changes across 12 key metrics.</p>' + headline(B) +
+      '<ol>' + step('1. Class', '<b>' + down.v + '</b> pulls furthest from plan, −' + usd(down.gap)) + step('2. Region, within ' + down.v, under(region)) +
+      step('3. Broker, within ' + down.v, under(broker)) + step('4. Timing', down.v + ' is behind plan in <b>' + behind + ' of ' + mine.m.length + ' months</b>') + '</ol>' +
+      '<p class="kd-ai-note">Represents the agent’s analysis, using dummy data. Check it against the charts below.</p></section>';
+  }
+
   function overview() {
     var B = basis(), plan = B.kind === 'plan', now = period(state.year);
-    return headline(B) + kpis(B) + '<div class="kd-two">' +
+    return analysis(B) + kpis(B) + '<div class="kd-two">' +
       waterfall('cls', B, plan ? 'Plan to actual by class' : 'What moved premium, by class', plan ? 'How each class takes premium from plan to actual, $M, ' + now : 'Change in premium since the year before, $M, ' + now, 'kd-full') +
       table('cls', B, 'Premium by class ($M)', now + (plan ? ', with plan marked' : '') + '. Select an item to filter.', true) +
       months(B) + gaps(B, 'region') + gaps(B, 'broker') + '</div>';
@@ -475,7 +493,7 @@
       }).join('') + (KEYS.some(filtered) ? '<button type="button" class="kd-text" data-act="clear" data-f="clear">Clear filters</button>' : '') + '</div>';
   }
   function tabs() {
-    return '<div class="kd-tabs" role="tablist" aria-label="Views">' + [['overview', 'Overview'], ['explore', 'Explore']].map(function (t) {
+    return '<div class="kd-tabs" role="tablist" aria-label="Views">' + [['overview', 'Explanation'], ['explore', 'Explore']].map(function (t) {
       var on = state.tab === t[0];
       return '<button type="button" role="tab" id="kd-tab-' + t[0] + '" aria-controls="kd-view" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-act="tab" data-val="' + t[0] + '" data-f="tab' + t[0] + '">' + t[1] + '</button>';
     }).join('') + '</div>';
@@ -513,6 +531,14 @@
 #kd button,#kd select,#kd input{font:inherit;color:inherit}
 #kd button,#kd select,#kd label{cursor:pointer}
 #kd :focus-visible{outline:2px solid #26357e;outline-offset:2px}
+#kd .kd-ai{background:#fff;border:2px solid #dd2f6c;border-radius:12px;padding:16px;margin-bottom:12px}
+#kd .kd-ai-tag{display:inline-block;background:#fadce6;color:#dd2f6c;font-weight:600;font-size:12px;border-radius:99px;padding:3px 10px;margin-bottom:8px}
+#kd .kd-ai .kd-head{margin:8px 0 0}
+#kd .kd-ai ol{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+#kd .kd-ai li{border-top:1px solid #d6deec;padding-top:8px}
+#kd .kd-ai li span{font-size:12px;font-weight:600;color:#5a6a8a}
+#kd .kd-ai-checked{font-size:12px;color:#5a6a8a;margin-top:2px}
+#kd .kd-ai-note{font-size:12px;color:#5a6a8a;margin-top:12px}
 #kd .kd-tabs{display:flex;gap:24px;margin-top:14px;border-bottom:1px solid #d6deec}
 #kd .kd-tabs button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;padding:8px 2px;font-size:14px;font-weight:500;color:#5a6a8a}
 #kd .kd-tabs button:hover{color:#0a1f44}
