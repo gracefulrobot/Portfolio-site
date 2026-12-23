@@ -73,7 +73,7 @@ if (ro && stage) {
   const c = clip(stage, document.getElementById('ro-play'), async wait => {
     ro.play(); stage.classList.add('playing');
     await wait(900);
-    await drag(wait, '#ro-grip-decisions', '[data-id=reasons]');
+    await drag(wait, '#ro-grip-decisions', '[data-id=review]');
     await press(wait, '#ro-dots-limits');
     await press(wait, '#ro-menu [data-act=shut]');
     await press(wait, '#ro-custom');

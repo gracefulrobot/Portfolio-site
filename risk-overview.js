@@ -73,6 +73,9 @@ container-type:inline-size;background:var(--bg);color:var(--ink);border-radius:1
 #risk-overview .years h6{font:600 16px/1.4 Inter,sans-serif;margin:0 0 6px}
 #risk-overview .years dd{margin-bottom:6px}
 #risk-overview .note{color:var(--soft);font-size:13px;margin-top:14px}
+#risk-overview .verdict{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#risk-overview .card p.quiet{font-size:13px;margin-top:6px}
+#risk-overview .pill{margin:0}#risk-overview .pill:not(.hit){color:var(--ink)}
+#risk-overview .gov{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0}#risk-overview .gov+.gov{border-top:1px solid var(--line)}#risk-overview .gov small{display:block;color:var(--soft);font-size:13px}#risk-overview .gov>span:first-child{padding-left:0;text-indent:0}#risk-overview .gov small{padding-left:0;text-indent:0}
 #risk-overview .none{padding:40px 16px;text-align:center;grid-column:1/-1}
 @container(max-width:860px){
 #risk-overview .keyfacts{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -109,19 +112,22 @@ const limits = [['Limit A', 71, 76], ['Limit B', 48, 50], ['Limit C', 39, 40]];
 const years = ['2025', '2026', '2027 (this)'];
 
 // w = columns wide; sub = the short line kept visible when the panel is collapsed
+// The human-in-the-loop review: what the agent did, what needs checking, who signs off
+let verdict = '';
+const reviewBody = () => [
+  ['Risk documents incomplete', 'Show gaps', '2 for approval', 'hit'],
+  ['Algo explanation', '', 'View', 'good'],
+  ['Exposure impact', '', '+0.2', 'good'],
+  ['Renewal line review', verdict || (sent ? 'Your decision' : 'Not sent yet'), verdict ? 'Done' : 'Maintain', verdict ? 'good' : 'hit']].map(([t, d, tag, k]) => `<div class="gov"><span>${t}${d ? `<small>${d}</small>` : ''}</span><span class="pill ${k}">${tag}</span></div>`).join('') +
+  (sent && !verdict ? '<div class="verdict">' + ['Approve', 'Send back', 'Decline'].map(v => `<button class="out" data-verdict="${v}">${v}</button>`).join('') + '</div>' : '');
+
 const cards = {
-  reasons: {t: 'Reasons', w: 2, sub: () => 'Summary', body: () => li([
-    ['Reason 1', 'Short explanation', 'Against', 'hit'],
-    ['Reason 2', 'Short explanation', 'In favour', 'good'],
-    ['Reason 3', 'Short explanation', 'Neutral', ''],
-    ['Reason 4', 'Short explanation', 'In favour', 'good']])},
+  review: {t: 'Underwriting governance', w: 1, sub: () => verdict || (sent ? 'Waiting' : 'Draft'), body: reviewBody},
   decisions: {t: 'Decisions', w: 1, sub: () => String(decisions.length), body: () => decisions.map(d =>
     `<div class="who"><i>${d[0]}</i><span>${d[1]}<small>${d[2]}</small></span></div>`).join('')},
   limits: {t: 'Limits', w: 2, sub: () => 'Highest: 76%', body: () => limits.map(([n, a, b]) =>
     `<div class="bar"><span>${n}</span><span class="track"><b style="width:${a}%"></b><u style="width:${b - a}%"></u></span><span>${a}% → <strong>${b}%</strong></span></div>`).join('') +
     '<p class="quiet">Blue is used now, pink is what this would add. The line at the end is the limit.</p>'},
-  next: {t: 'Next steps', w: 1, sub: () => '3', body: () => li([
-    ['Next step 1', 'Waiting'], ['Next step 2', '15 Jan 2027'], ['Next step 3', '1 Feb 2027']])},
   history: {t: 'History', w: 2, sub: () => '3 years', body: () => '<div class="years">' + years.map(y =>
     `<div><h6>${y}</h6><dl><dt>Measure 1</dt><dd>Value</dd><dt>Measure 2</dt><dd>Value</dd></dl></div>`).join('') + '</div>'},
   claims: {t: 'Claims', w: 1, sub: () => '2', body: () => li([
@@ -137,13 +143,13 @@ const cards = {
     ['Related item 1', 'Status'], ['Related item 2', 'Status']])}
 };
 // Only Overview works; the rest show where detail would live.
-const tabs = ['Reasons', 'Limits', 'Claims', 'History', 'Decisions', 'Files', 'Notes'];
+const tabs = ['Limits', 'Claims', 'History', 'Decisions', 'Files', 'Notes'];
 const facts = Array.from({length: 6}, () => ['Key fact', 'Key fact info']);
 
 /* ---------- state ---------- */
 const ids = Object.keys(cards);
 const fresh = () => ids.map(id => ({id, w: cards[id].w, on: !cards[id].off, shut: false}));
-const KEY = 'risk-overview-layout-1';
+const KEY = 'risk-overview-layout-3';
 let drag = null, lead = null; // lead = the panel someone just acted on, kept on top while it moves
 let auto = false, returning = false;
 let layout = fresh(), past = [], panel = false, menu = null, said = '', sent = false, query = '';
@@ -257,7 +263,8 @@ root.addEventListener('click', e => {
   if (b.id === 'ro-custom') { panel = !panel; draw(); }
   else if (b.id === 'ro-undo') { layout = past.pop(); said = 'Undone.'; menu = null; save(); draw(); if (!past.length) focusOn($('#ro-custom')); }
   else if (b.id === 'ro-reset') change('Back to the default layout.', () => { layout = fresh(); });
-  else if (b.id === 'ro-review') { sent = true; decisions.unshift(['You', 'Asked for a second opinion', 'Just now']); said = 'Review requested and added to Decisions.'; draw(); }
+  else if (b.id === 'ro-review') { sent = true; decisions.unshift(['You', 'Asked for underwriter review', 'Just now']); said = 'Review requested and added to Decisions.'; draw(); }
+  else if (b.dataset.verdict) { verdict = { Approve: 'Approved', 'Send back': 'Sent back', Decline: 'Declined' }[b.dataset.verdict]; decisions.unshift(['UW', verdict + ' by underwriter', 'Just now']); said = `${verdict}. Added to Decisions.`; draw(); }
   else if (b.classList.contains('dots')) { menu = menu === id ? null : id; draw(); if (menu) focusOn($('#ro-menu button')); }
   else if (b.dataset.act) {
     const c = find(id), a = b.dataset.act;
