@@ -503,7 +503,7 @@
   var css = `
 #kd{container:kd/inline-size;color:#0a1f44;font:400 14px/1.45 Inter,system-ui,sans-serif}
 #kd *{box-sizing:border-box}
-#kd .kd-app{position:relative;background:#f4f6fb;padding:16px 12px}
+#kd .kd-app{position:relative;background:#f4f6fb;padding:16px 12px;border-radius:16px}
 #kd h2,#kd h3,#kd h4,#kd p{margin:0}
 #kd h2{font:600 24px/1.2 "Space Grotesk",Inter,sans-serif}
 #kd h3{font:600 15px/1.35 "Space Grotesk",Inter,sans-serif}
