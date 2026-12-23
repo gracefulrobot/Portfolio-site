@@ -179,3 +179,8 @@ figcaption{margin-top:12px}
 .about-cta{text-align:center;margin-top:32px!important}
 .about-cta a{display:inline-block;background:var(--label);color:#fff;border-radius:99px;padding:14px 34px;font-weight:600;text-decoration:none}
 @media(max-width:480px){.topbar{gap:12px}.topbar span{gap:14px;font-size:14px}.topbar a{white-space:nowrap}}
+.about img.banner{width:100%;border-radius:12px;margin:0 0 28px}
+.about p+img.banner{margin-top:56px}
+.about ul{margin:0 0 16px;padding-left:22px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:480px){.topbar{padding-inline:18px}.topbar span{gap:10px;font-size:13px}.topbar>a{font-size:18px}}
